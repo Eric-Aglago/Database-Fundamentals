@@ -177,3 +177,55 @@ erDiagram
 | 14 | The plan changes log says "changed by Manager". Who is that? | Changes are linked to a staff member in a `STAFF` table, not typed as a name. | A typed name can be misspelled. A link to a real staff record can't. |
 | 15 | Prices may change. How do old invoices stay correct? | Prices are kept with start and end dates and are never edited, only replaced by a new row. | If a price were overwritten, every old invoice would seem to be wrong. |
 
+
+---
+
+## 4. Design rationale
+
+### 4.1 Problems in the raw data
+
+Each problem shaped part of the design.
+
+- **Member details repeat on every booking** (Nii's appear 9 times). → Stored once, in `member`.
+- **Same person, two emails** (`LINDA@` vs `linda@`), and one row has no company. → Emails are lower case and unique.
+- **"Freelance" used as a company.** → Freelancers have no company.
+- **Room A double-booked** (bookings 44 and 45). → Room + hour must be unique.
+- **Only the current plan is shown**, so Zainab's January plan is lost. → Plan history in `membership`.
+- **Invoices only have an amount** (900 vs 300, no reason). → Each invoice links to the price it was charged at.
+- **Prices have no dates.** → Price history in `plan_price`.
+- **"Changed by Manager" is typed text.** → Changes link to `staff`, and an audit log records them.
+- **Notes repeat on every booking.** → Stored once, in `member_note`.
+
+### 4.2 Why the tables are in 3NF
+
+3NF means each fact is stored in one place, and every column describes only its own table's thing.
+
+- Each table has one key, for example `member_id`, `booking_id` or `invoice_no`.
+- Nothing is copied from another table. For example, `booking` has no member name and `invoice` has no plan code. These are looked up through links, so they can't disagree.
+- `plan_service` is all key (plan + service), so nothing can depend on only part of it.
+- **Deliberate choice:** `invoice.amount_ghs` is stored because it is what was actually billed. It must not change if prices or billing rules change later.
+
+### 4.3 History and audit
+
+- **Plans and prices** have start and end dates (`valid_from`, `valid_to`). A change adds a new row, and old rows are never overwritten.
+- The database **refuses overlapping periods**, so a member is never on two plans on the same day.
+- Each **invoice links to its price row**, so any old invoice can be explained.
+- An **audit trigger** (it runs automatically) logs every change to bookings, prices, plans and invoices: before, after, who and when.
+- **Cancelled bookings** are deleted, and the audit log keeps a copy.
+
+### 4.4 Virtual office without a rebuild
+
+- What a plan includes is a list of rows (`plan_service`), not fixed columns.
+- The virtual office is just new rows: a `VIRTUAL` plan with `BUSINESS_ADDRESS` + `MAIL_HANDLING` and no `DESK_ACCESS`.
+- Its price is added as a `plan_price` row once the fee is set.
+- Memberships, invoices and reports work as they are. No table changes.
+
+### 4.5 Where the notes belong
+
+**Decision: keep the notes in PostgreSQL**, in `member_note`.
+
+- They are few and short, and staff read them alongside the member.
+- The database checks that every note belongs to a real member, and a member's notes are deleted with them.
+- A separate document store (such as MongoDB) would be a second system to run and keep in sync, for no real gain.
+- If notes ever need more structure, PostgreSQL's `jsonb` column can hold it.
+- Linda's "invoice to the company" is really a billing rule. If The Hub starts billing companies, it should become a column.
