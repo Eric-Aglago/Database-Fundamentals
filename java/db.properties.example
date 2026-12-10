@@ -1,0 +1,6 @@
+# Copy this file to db.properties (in this java folder) and fill in your password.
+# db.properties is in .gitignore, so your password is never committed.
+# Environment variables HUB_DB_URL, HUB_DB_USER and HUB_DB_PASSWORD win over this file.
+db.url=jdbc:postgresql://localhost:5432/hub_lab
+db.user=postgres
+db.password=
