@@ -1,15 +1,21 @@
 # The Hub Coworking: Data Model
 
-This file shows how The Hub's data will be organised before any database is built.
-It has three parts:
+This file shows how The Hub's data is organised and why.
+It has four parts:
 
 1. **Conceptual ERD**: the main things the business deals with and how they connect.
 2. **Logical ERD**: the same things with the details each one stores.
 3. **Ambiguity log**: what the brief left unclear, what I decided, and why.
+4. **Design rationale**: the key design decisions, and the one improvement.
 
 ---
 
 ## 1. Conceptual ERD
+
+![Conceptual ERD](erd/conceptual-erd.png)
+
+<details>
+<summary>Same diagram as text (Mermaid)</summary>
 
 ```mermaid
 erDiagram
@@ -25,6 +31,8 @@ erDiagram
     MEMBER     ||--o{ MEMBER_NOTE  : "has"
     STAFF      ||--o{ AUDIT_LOG    : "makes changes recorded in"
 ```
+
+</details>
 
 **In plain words**
 
@@ -44,6 +52,13 @@ erDiagram
 ## 2. Logical ERD
 
 `PK` = the unique identifier of a row. `FK` = a link to another table. `UK` = must be unique.
+
+![Logical ERD](erd/logical-erd.png)
+
+How to read the lines: `||` = exactly one, `|o` = zero or one, `o{` = zero or many, `|{` = one or many. Dashed lines link a change to the staff member who made it (empty for rows imported from the old files).
+
+<details>
+<summary>Same diagram as text (Mermaid)</summary>
 
 ```mermaid
 erDiagram
@@ -145,6 +160,8 @@ erDiagram
     STAFF      ||--o{ MEMBER_NOTE  : "created_by"
     STAFF      ||--o{ AUDIT_LOG    : "changed_by"
 ```
+
+</details>
 
 **How the model meets the business's main needs**
 
