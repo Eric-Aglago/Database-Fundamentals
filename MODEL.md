@@ -229,3 +229,20 @@ Each problem shaped part of the design.
 - A separate document store (such as MongoDB) would be a second system to run and keep in sync, for no real gain.
 - If notes ever need more structure, PostgreSQL's `jsonb` column can hold it.
 - Linda's "invoice to the company" is really a billing rule. If The Hub starts billing companies, it should become a column.
+
+### 4.6 One improvement: a monthly room-use report
+
+**What:** a view called `room_utilisation` (`sql/05_improvement.sql`). For each meeting room and month it shows hours booked, hours open (weekdays 09:00 to 17:00) and the % used.
+
+**Why it helps The Hub:**
+- Rooms are their biggest fixed cost. Knowing how full each room is, every month, tells the manager whether to keep a room, change its price, promote it, or turn it into desks.
+- Before, this answer (Q1) needed a 30-line query with February typed in by hand. Any other month meant editing four dates, and one typo gives a wrong number with no error.
+- Now it is one line: `SELECT * FROM room_utilisation WHERE month = '2025-02-01';`. Staff, a report tool or the Java app can all use it.
+- It also shows the **trend**, month by month, which the one-off query could not.
+
+**How it works:**
+- A view is a saved query with a name. It stores no data, so it is always up to date with the bookings.
+- It finds the months by itself, and rooms with no bookings in a month still show 0%.
+- The script shows the old query and the new one-liner giving the same February result (Room B 8.8%, Room A 3.8%), plus a check that returns 0 rows when they match.
+
+**Why a view and not an index:** the view looks up bookings by room and hour. The "no double booking" rule, `UNIQUE (resource_id, hour_start)`, already created an index on exactly those columns, so another index would add nothing.
